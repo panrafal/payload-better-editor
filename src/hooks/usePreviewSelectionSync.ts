@@ -11,6 +11,8 @@ export type UsePreviewSelectionSyncArgs = {
   iframeRef: RefObject<HTMLIFrameElement | null>
   controllerRef: RefObject<HoverToolbarController | null>
   selectedBlockPath: string | null
+  /** Directly-known block id for a richText-embedded selection (no path). */
+  selectedEmbeddedId?: string | null
   interactMode: boolean
   previewURL: string | undefined
 }
@@ -24,6 +26,7 @@ export const usePreviewSelectionSync = ({
   iframeRef,
   controllerRef,
   selectedBlockPath,
+  selectedEmbeddedId = null,
   interactMode,
   previewURL,
 }: UsePreviewSelectionSyncArgs): void => {
@@ -50,10 +53,12 @@ export const usePreviewSelectionSync = ({
 
   const [allFields] = useAllFormFields()
   const selectedBlockId = useMemo<string | null>(() => {
+    // Embedded blocks have no form-state path — their id is known directly.
+    if (selectedEmbeddedId) return selectedEmbeddedId
     if (!selectedBlockPath) return null
     const v = allFields[`${selectedBlockPath}.id`]?.value
     return typeof v === 'string' ? v : null
-  }, [allFields, selectedBlockPath])
+  }, [allFields, selectedBlockPath, selectedEmbeddedId])
 
   // Toggle the iframe body attribute that gates hover/active CSS + clicks.
   useEffect(() => {

@@ -1,10 +1,12 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
 import { DocumentSettingsTab } from './DocumentSettingsTab'
 import { DocumentMetaTab } from './DocumentMetaTab'
 import { BlockSettingsTab } from './BlockSettingsTab'
 import { useBlocksField } from '../../hooks/useBlocksField'
+
+export type SidebarTabKey = 'page' | 'block' | 'settings'
 
 export type SidebarProps = {
   selectedBlockPath: string | null
@@ -13,9 +15,12 @@ export type SidebarProps = {
   forceFullWidthFields: boolean
   blocksField: string
   addBelowRequestId?: number
+  /** Controlled active tab — lifted so reveal-and-scroll can switch tabs. */
+  tab: SidebarTabKey
+  onTabChange: (tab: SidebarTabKey) => void
 }
 
-type TabKey = 'page' | 'block' | 'settings'
+type TabKey = SidebarTabKey
 
 const TABS: ReadonlyArray<{ key: TabKey; label: string }> = [
   { key: 'page', label: 'Page' },
@@ -58,22 +63,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
   forceFullWidthFields,
   blocksField,
   addBelowRequestId = 0,
+  tab,
+  onTabChange,
 }) => {
-  const [tab, setTab] = useState<TabKey>('page')
-
   const { availableBlocks } = useBlocksField(blocksField)
   const hasBlocks = availableBlocks.length > 0
   const visibleTabs = hasBlocks ? TABS : TABS.filter((t) => t.key !== 'block')
 
   // Auto-jump to the block tab when the iframe selects a new block.
   useEffect(() => {
-    if (selectedBlockPath && hasBlocks) setTab('block')
-  }, [selectedBlockPath, hasBlocks])
+    if (selectedBlockPath && hasBlocks) onTabChange('block')
+  }, [selectedBlockPath, hasBlocks, onTabChange])
 
   // Never leave the user stranded on a hidden Blocks tab.
   useEffect(() => {
-    if (!hasBlocks && tab === 'block') setTab('page')
-  }, [hasBlocks, tab])
+    if (!hasBlocks && tab === 'block') onTabChange('page')
+  }, [hasBlocks, tab, onTabChange])
 
   const className = forceFullWidthFields
     ? `${ROOT_CLASS} ${ROOT_CLASS}--force-full-width`
@@ -88,7 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             tabKey={t.key}
             label={t.label}
             active={tab === t.key}
-            onSelect={setTab}
+            onSelect={onTabChange}
           />
         ))}
       </div>

@@ -25,6 +25,12 @@ const buildIdIndex = (fields: FormState): Map<string, string> => {
 export type UseBlockActionMessagesArgs = {
   selectedBlockPath: string | null
   setSelectedBlockPath: (path: string | null) => void
+  /**
+   * Called for a `focus-block` whose id isn't a document-form-state block —
+   * i.e. a block embedded in a richText (Lexical) field. Reordering and other
+   * mutations remain unsupported for these.
+   */
+  onFocusEmbedded?: (id: string) => void
 }
 
 export type UseBlockActionMessagesReturn = {
@@ -33,6 +39,7 @@ export type UseBlockActionMessagesReturn = {
 
 export const useBlockActionMessages = ({
   setSelectedBlockPath,
+  onFocusEmbedded,
 }: UseBlockActionMessagesArgs): UseBlockActionMessagesReturn => {
   const [addBelowRequestId, setAddBelowRequestId] = useState<number>(0)
 
@@ -48,6 +55,7 @@ export const useBlockActionMessages = ({
   const dispatchFieldsRef = useLatestRef(dispatchFields)
   const historyRef = useLatestRef(history)
   const setSelectedBlockPathRef = useLatestRef(setSelectedBlockPath)
+  const onFocusEmbeddedRef = useLatestRef(onFocusEmbedded)
 
   // Bind the postMessage listener exactly once. All four state inputs flow
   // through stable refs (above), so a re-bind is never needed.
@@ -56,7 +64,12 @@ export const useBlockActionMessages = ({
       listenForParentInbound((data) => {
         const fields = allFieldsRef.current as FormState
         const path = idIndexRef.current.get(data.id) ?? null
-        if (!path) return
+        if (!path) {
+          // Not a document-form-state block — likely embedded in a richText
+          // field. Reveal it in the native fields; other actions don't apply.
+          if (data.type === 'focus-block') onFocusEmbeddedRef.current?.(data.id)
+          return
+        }
 
         const select = setSelectedBlockPathRef.current
         const dispatch = dispatchFieldsRef.current

@@ -20,6 +20,8 @@ export type PreviewFrameProps = {
   showHoverToolbar: boolean
   hoverToolbarPosition: HoverToolbarPosition
   selectedBlockPath: string | null
+  /** Id of a richText-embedded block to outline (no form-state path). */
+  selectedEmbeddedId?: string | null
   /** When true, clicks pass through to the consumer page and the
    * hover/selection affordances are suppressed so users can interact
    * with forms, accordions, links inside the preview. */
@@ -41,6 +43,7 @@ export const PreviewFrame: React.FC<PreviewFrameProps> = ({
   showHoverToolbar,
   hoverToolbarPosition,
   selectedBlockPath,
+  selectedEmbeddedId = null,
   interactMode,
   viewport,
   viewportWidth,
@@ -109,6 +112,7 @@ export const PreviewFrame: React.FC<PreviewFrameProps> = ({
     iframeRef,
     controllerRef,
     selectedBlockPath,
+    selectedEmbeddedId,
     interactMode,
     previewURL,
   })

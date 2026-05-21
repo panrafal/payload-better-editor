@@ -1,16 +1,17 @@
 'use client'
 
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useLivePreviewContext } from '@payloadcms/ui'
 import { PreviewFrame } from './PreviewFrame'
 import { PreviewToolbar } from './PreviewToolbar'
-import { Sidebar } from './sidebar/Sidebar'
+import { Sidebar, type SidebarTabKey } from './sidebar/Sidebar'
 import { useBetterEditorSettings } from '../state/useBetterEditorSettings'
 import { useEditorHistory } from '../state/useEditorHistory'
 import { useSidebarResize } from '../hooks/useSidebarResize'
 import { useViewportState } from '../hooks/useViewportState'
 import { useFullscreenOverlay } from '../hooks/useFullscreenOverlay'
 import { useBlockActionMessages } from '../hooks/useBlockActionMessages'
+import { useRevealEmbeddedBlock } from '../hooks/useRevealEmbeddedBlock'
 import { useOverlayKeyboard } from '../hooks/useOverlayKeyboard'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { OverlayProviders } from '../providers/OverlayProviders'
@@ -97,14 +98,37 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
   const overlayRef = useFullscreenOverlay(isFullscreen, exitFullscreen)
   useFocusTrap(overlayRef)
 
-  const clearSelection = useCallback(
-    () => setSelectedBlockPath(null),
-    [setSelectedBlockPath],
+  // Controlled sidebar tab — lifted so reveal-and-scroll can switch tabs.
+  const [activeTab, setActiveTab] = useState<SidebarTabKey>('page')
+  // Id of a richText-embedded block selected in the preview (no form-state
+  // path). Drives the preview outline; editing happens in the native fields.
+  const [selectedEmbeddedId, setSelectedEmbeddedId] = useState<string | null>(null)
+
+  const clearSelection = useCallback(() => {
+    setSelectedBlockPath(null)
+    setSelectedEmbeddedId(null)
+  }, [setSelectedBlockPath])
+
+  const { revealEmbedded } = useRevealEmbeddedBlock({ onSetTab: setActiveTab })
+
+  const handleFocusEmbedded = useCallback(
+    (id: string) => {
+      setSelectedBlockPath(null)
+      setSelectedEmbeddedId(id)
+      revealEmbedded(id)
+    },
+    [setSelectedBlockPath, revealEmbedded],
   )
+
+  // A form-state block and an embedded block are mutually exclusive selections.
+  useEffect(() => {
+    if (selectedBlockPath) setSelectedEmbeddedId(null)
+  }, [selectedBlockPath])
 
   const { addBelowRequestId } = useBlockActionMessages({
     selectedBlockPath,
     setSelectedBlockPath,
+    onFocusEmbedded: handleFocusEmbedded,
   })
 
   useOverlayKeyboard({ onClose, history })
@@ -159,6 +183,7 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
               showHoverToolbar={settings.showHoverToolbar}
               hoverToolbarPosition={settings.hoverToolbarPosition}
               selectedBlockPath={selectedBlockPath}
+              selectedEmbeddedId={selectedEmbeddedId}
               interactMode={interactMode}
               viewport={viewport}
               viewportWidth={viewportWidth}
@@ -192,6 +217,8 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
                 forceFullWidthFields={settings.forceFullWidthFields}
                 blocksField={blocksField}
                 addBelowRequestId={addBelowRequestId}
+                tab={activeTab}
+                onTabChange={setActiveTab}
               />
             </aside>
           </>
