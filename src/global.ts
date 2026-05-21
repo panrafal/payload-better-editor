@@ -1,5 +1,5 @@
 import type { GlobalConfig } from 'payload'
-import { DEFAULT_BETTER_EDITOR_SETTINGS as D } from './internal/constants'
+import { DEFAULT_BETTER_EDITOR_SETTINGS as D } from './internal/constants.js'
 import {
   HOVER_OUTLINE_MAX,
   HOVER_OUTLINE_MIN,
@@ -7,7 +7,7 @@ import {
   MOBILE_WIDTH_MIN,
   TABLET_WIDTH_MAX,
   TABLET_WIDTH_MIN,
-} from './internal/limits'
+} from './internal/limits.js'
 
 export const BETTER_EDITOR_SETTINGS_SLUG = 'better-editor-settings'
 
