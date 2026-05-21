@@ -2,17 +2,19 @@
 
 import { useCallback } from 'react'
 import { useAllFormFields } from '@payloadcms/ui'
-import type { FormState } from 'payload'
+import type { ClientField, FormState } from 'payload'
 import { useDocConfig } from './useDocConfig'
 import { useLatestRef } from './useLatestRef'
+import { rowDomId } from '../internal/path'
 import { findRichTextFieldContainingBlock } from '../internal/lexical'
-import { computeRevealChain, type RevealChain, type RevealTabStep } from '../admin/reveal/computeRevealChain'
+import { computeRevealChain, type RevealTabStep } from '../admin/reveal/computeRevealChain'
 
 const SIDEBAR_CONTENT = '.better-editor-sidebar__content'
 const TABS_FIELD = '.tabs-field'
 const TABS_CONTENT = '.tabs-field__content-wrap'
 const TAB_BUTTON = 'button.tabs-field__tab-button'
 const TAB_BUTTON_ACTIVE = 'tabs-field__tab-button--active'
+const COLLAPSIBLE = '.collapsible'
 const COLLAPSIBLE_COLLAPSED = 'collapsible--collapsed'
 const COLLAPSIBLE_TOGGLE = 'button.collapsible__toggle'
 const HIGHLIGHT_CLASS = 'better-editor-reveal-highlight'
@@ -31,9 +33,9 @@ const blockAnchorSelector = (id: string): string =>
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
-// Poll for an element within `root` until it appears or the attempt budget is
-// spent. Polling (vs MutationObserver) keeps the flow simple and survives the
-// async tab/collapsible mounts we trigger between checks.
+// Poll for an element until it appears or the attempt budget is spent. Polling
+// (vs MutationObserver) keeps the flow simple and survives the async tab /
+// collapsible mounts we trigger between checks.
 const waitFor = async (
   find: () => HTMLElement | null,
   tries = 40,
@@ -50,7 +52,7 @@ const waitFor = async (
 const ownToggle = (collapsible: HTMLElement): HTMLElement | null => {
   const toggles = collapsible.querySelectorAll<HTMLElement>(COLLAPSIBLE_TOGGLE)
   for (const toggle of toggles) {
-    if (toggle.closest('.collapsible') === collapsible) return toggle
+    if (toggle.closest(COLLAPSIBLE) === collapsible) return toggle
   }
   return null
 }
@@ -66,6 +68,15 @@ const expandAncestors = (anchor: HTMLElement): void => {
     }
     el = el.parentElement
   }
+}
+
+// Expand the anchor's own collapsible (a block/array row is collapsed by
+// default), so its fields are visible for editing after we scroll to it.
+const expandSelf = (anchor: HTMLElement): void => {
+  const own = anchor.matches(COLLAPSIBLE_COLLAPSED)
+    ? anchor
+    : anchor.querySelector<HTMLElement>(`:scope ${COLLAPSIBLE}.${COLLAPSIBLE_COLLAPSED}`)
+  if (own && own.classList.contains(COLLAPSIBLE_COLLAPSED)) ownToggle(own)?.click()
 }
 
 // Activate one Payload `tabs` group's target tab within `scope`. Prefer
@@ -115,24 +126,39 @@ const highlight = (el: HTMLElement): void => {
   window.setTimeout(() => el.classList.remove(HIGHLIGHT_CLASS), HIGHLIGHT_MS)
 }
 
-export type UseRevealEmbeddedBlockArgs = {
+type RevealOptions = {
+  /** Field path used to compute the tab-activation chain + target tab. */
+  chainFieldPath: string
+  /** Locate the anchor element within the sidebar once mounted. */
+  findAnchor: (sidebarRoot: HTMLElement) => HTMLElement | null
+  /** Element to scroll/highlight, derived from the anchor. */
+  getScrollTarget: (anchor: HTMLElement) => HTMLElement
+  /** Expand the anchor's own collapsible (block/array rows). */
+  selfExpand?: boolean
+  /** Dev warning when the anchor never appears. */
+  notFoundWarning: string
+}
+
+export type UseRevealBlockArgs = {
   /** Switch the sidebar to the tab that renders document fields. */
   onSetTab: (tab: 'page' | 'settings') => void
 }
 
-export type UseRevealEmbeddedBlockReturn = {
+export type UseRevealBlockReturn = {
+  /** Reveal a richText-embedded block by its Lexical node id. */
   revealEmbedded: (blockId: string) => void
+  /** Reveal a form-state block/array row by its field path. */
+  revealPath: (path: string) => void
 }
 
 /**
- * Reveal a richText-embedded block in the native Page/Settings fields and
- * scroll to it: switch tabs, activate any `tabs` ancestors, expand collapsed
- * rows, then scroll + briefly highlight. Editing then happens through Payload's
- * own inline richText UI — no write-back here.
+ * Reveal a block in the native Page/Settings fields and scroll to it: switch
+ * tabs, activate any `tabs` ancestors, expand collapsed rows, then scroll +
+ * briefly highlight. Editing then happens through Payload's own inline UI — no
+ * write-back here. Works for richText-embedded blocks (`revealEmbedded`) and
+ * for form-state blocks outside the main blocks array (`revealPath`).
  */
-export const useRevealEmbeddedBlock = ({
-  onSetTab,
-}: UseRevealEmbeddedBlockArgs): UseRevealEmbeddedBlockReturn => {
+export const useRevealBlock = ({ onSetTab }: UseRevealBlockArgs): UseRevealBlockReturn => {
   const [allFields] = useAllFormFields()
   const { fields: docFields } = useDocConfig()
 
@@ -140,11 +166,56 @@ export const useRevealEmbeddedBlock = ({
   const docFieldsRef = useLatestRef(docFields)
   const onSetTabRef = useLatestRef(onSetTab)
 
+  const runReveal = useCallback(
+    (docFieldsNow: ClientField[], opts: RevealOptions) => {
+      const chain = computeRevealChain(docFieldsNow, opts.chainFieldPath)
+      onSetTabRef.current(chain.targetTab)
+
+      void (async () => {
+        // The native Payload edit view is still mounted behind the overlay, so
+        // the document's fields exist twice in the DOM. Every lookup must stay
+        // inside the better-editor sidebar, or we'd grab the native copy and
+        // scroll the admin wrapper behind the overlay.
+        const sidebarRoot = await waitFor(() =>
+          document.querySelector<HTMLElement>(SIDEBAR_CONTENT),
+        )
+        if (!sidebarRoot) return
+        let scope = sidebarRoot
+
+        for (const step of chain.tabSteps) {
+          await nextFrame()
+          scope = activateTab(scope, step)
+          await nextFrame()
+        }
+
+        // Switching to the Page tab mounts the editor, which computes its form
+        // state (sometimes via a server call) before the element appears —
+        // allow a generous budget here.
+        const anchor = await waitFor(() => opts.findAnchor(sidebarRoot), 180)
+        if (!anchor) {
+          if (isDev) console.warn(opts.notFoundWarning)
+          return
+        }
+
+        if (opts.selfExpand) expandSelf(anchor)
+        expandAncestors(anchor)
+        await nextFrame()
+
+        const target = opts.getScrollTarget(anchor)
+        scrollWithinSidebar(target)
+        highlight(target)
+      })()
+    },
+    [onSetTabRef],
+  )
+
   const revealEmbedded = useCallback(
     (blockId: string) => {
-      const allFieldsNow = allFieldsRef.current as FormState
       const docFieldsNow = docFieldsRef.current
-      const fieldPath = findRichTextFieldContainingBlock(allFieldsNow, blockId)
+      const fieldPath = findRichTextFieldContainingBlock(
+        allFieldsRef.current as FormState,
+        blockId,
+      )
       if (!fieldPath || !docFieldsNow) {
         if (isDev) {
           console.warn(
@@ -153,57 +224,38 @@ export const useRevealEmbeddedBlock = ({
         }
         return
       }
-
-      const chain: RevealChain = computeRevealChain(docFieldsNow, fieldPath)
-      onSetTabRef.current(chain.targetTab)
-
-      void (async () => {
-        // The native Payload edit view is still mounted behind the overlay, so
-        // the same richText editor (and its `data-block-drawer-slug` markers)
-        // exists twice in the document. Every lookup must stay inside the
-        // better-editor sidebar, or we'd grab the native copy and scroll the
-        // admin wrapper behind the overlay.
-        const sidebarRoot = await waitFor(
-          () => document.querySelector<HTMLElement>(SIDEBAR_CONTENT),
-        )
-        if (!sidebarRoot) return
-        let scope = sidebarRoot
-
-        for (const step of chain.tabSteps) {
-          // Let the tab content mount before searching for the next group.
-          await nextFrame()
-          scope = activateTab(scope, step)
-          await nextFrame()
-        }
-
-        // Switching to the Page tab mounts the richText editor, which computes
-        // each block's form state (sometimes via a server call) before the
-        // block element appears — allow a generous budget here.
-        const anchor = await waitFor(
-          () => sidebarRoot.querySelector<HTMLElement>(blockAnchorSelector(blockId)),
-          180,
-        )
-        if (!anchor) {
-          if (isDev) {
-            console.warn(
-              `[better-editor] could not locate embedded block "${blockId}" in the admin after revealing its field — it may be inside an unsupported dynamic tab layout.`,
-            )
-          }
-          return
-        }
-
-        expandAncestors(anchor)
-        await nextFrame()
-
+      runReveal(docFieldsNow, {
+        chainFieldPath: fieldPath,
+        findAnchor: (root) => root.querySelector<HTMLElement>(blockAnchorSelector(blockId)),
         // `data-block-drawer-slug` sits on a `display:contents` wrapper with no
         // box of its own; scroll/highlight its first real child instead.
-        const target = (anchor.firstElementChild as HTMLElement) ?? anchor
-        scrollWithinSidebar(target)
-        highlight(target)
-      })()
+        getScrollTarget: (anchor) => (anchor.firstElementChild as HTMLElement) ?? anchor,
+        notFoundWarning: `[better-editor] could not locate embedded block "${blockId}" in the admin after revealing its field — it may be inside an unsupported dynamic tab layout.`,
+      })
     },
-    [allFieldsRef, docFieldsRef, onSetTabRef],
+    [allFieldsRef, docFieldsRef, runReveal],
   )
 
-  return { revealEmbedded }
+  const revealPath = useCallback(
+    (path: string) => {
+      const docFieldsNow = docFieldsRef.current
+      const rowId = rowDomId(path)
+      if (!rowId || !docFieldsNow) {
+        if (isDev) {
+          console.warn(`[better-editor] cannot reveal block at path "${path}" — unexpected path shape.`)
+        }
+        return
+      }
+      runReveal(docFieldsNow, {
+        chainFieldPath: path,
+        findAnchor: (root) => root.querySelector<HTMLElement>(`[id="${rowId}"]`),
+        getScrollTarget: (anchor) => anchor,
+        selfExpand: true,
+        notFoundWarning: `[better-editor] could not locate block "${path}" in the admin after revealing its field — it may be inside an unsupported dynamic tab layout.`,
+      })
+    },
+    [docFieldsRef, runReveal],
+  )
+
+  return { revealEmbedded, revealPath }
 }

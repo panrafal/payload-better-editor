@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAllFormFields, useForm } from '@payloadcms/ui'
 import { listenForParentInbound } from '../internal/postmessage'
-import { splitFieldPath } from '../internal/path'
+import { splitFieldPath, isInsideBlocksField } from '../internal/path'
 import type { FormState } from 'payload'
 import { useEditorHistory } from '../state/useEditorHistory'
 import { useLatestRef } from './useLatestRef'
@@ -25,12 +25,20 @@ const buildIdIndex = (fields: FormState): Map<string, string> => {
 export type UseBlockActionMessagesArgs = {
   selectedBlockPath: string | null
   setSelectedBlockPath: (path: string | null) => void
+  /** Name of the configured main blocks array. Only blocks inside it use the
+   * Blocks tab; everything else is reveal-only. */
+  blocksField: string
   /**
    * Called for a `focus-block` whose id isn't a document-form-state block —
    * i.e. a block embedded in a richText (Lexical) field. Reordering and other
    * mutations remain unsupported for these.
    */
   onFocusEmbedded?: (id: string) => void
+  /**
+   * Called for a `focus-block` whose path exists in form state but lives
+   * outside the configured `blocksField`. Reveal-only, like embedded blocks.
+   */
+  onRevealPath?: (path: string, blockId: string) => void
 }
 
 export type UseBlockActionMessagesReturn = {
@@ -39,7 +47,9 @@ export type UseBlockActionMessagesReturn = {
 
 export const useBlockActionMessages = ({
   setSelectedBlockPath,
+  blocksField,
   onFocusEmbedded,
+  onRevealPath,
 }: UseBlockActionMessagesArgs): UseBlockActionMessagesReturn => {
   const [addBelowRequestId, setAddBelowRequestId] = useState<number>(0)
 
@@ -55,7 +65,9 @@ export const useBlockActionMessages = ({
   const dispatchFieldsRef = useLatestRef(dispatchFields)
   const historyRef = useLatestRef(history)
   const setSelectedBlockPathRef = useLatestRef(setSelectedBlockPath)
+  const blocksFieldRef = useLatestRef(blocksField)
   const onFocusEmbeddedRef = useLatestRef(onFocusEmbedded)
+  const onRevealPathRef = useLatestRef(onRevealPath)
 
   // Bind the postMessage listener exactly once. All four state inputs flow
   // through stable refs (above), so a re-bind is never needed.
@@ -68,6 +80,13 @@ export const useBlockActionMessages = ({
           // Not a document-form-state block — likely embedded in a richText
           // field. Reveal it in the native fields; other actions don't apply.
           if (data.type === 'focus-block') onFocusEmbeddedRef.current?.(data.id)
+          return
+        }
+
+        if (!isInsideBlocksField(path, blocksFieldRef.current)) {
+          // A real form-state block, but outside the main blocks array. Treat
+          // it like an embedded block: reveal-and-scroll only, no mutations.
+          if (data.type === 'focus-block') onRevealPathRef.current?.(path, data.id)
           return
         }
 

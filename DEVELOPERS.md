@@ -89,7 +89,9 @@ const jsxConverters: JSXConvertersFunction = ({ defaultConverters }) => ({
 
 Clicking a RichText-embedded block can't open it in the **Blocks** tab — Payload keeps those blocks in the editor's own state, not in the document form state the Blocks tab edits. Instead, the editor switches to the **Page** (or **Settings**) tab where that RichText field lives, opens any tabs / expands any collapsed sections on the way, scrolls to the block, and briefly highlights it. You then edit it inline with Payload's native RichText UI. This works even on documents with no top-level blocks array.
 
-**Scope** — the editor resolves `blocks`-field rows for the Blocks tab; `array`-field rows (e.g. an array of column objects inside a Content block) are not selectable there. RichText-embedded blocks are reveal-and-scroll only (no reordering) and cover block-level blocks — inline blocks are not supported. Mark `blocks`-field rows for the Blocks tab, and RichText block converters as shown above.
+The same reveal-and-scroll applies to any clicked block that lives **outside the configured `blocksField`** — e.g. a block in a different `blocks`/`array` field. Rather than editing it out of context in the Blocks tab, the editor navigates to it in the Page/Settings tab, expands its row, and scrolls to it for native inline editing.
+
+**Scope** — only blocks inside the configured `blocksField` use the **Blocks** tab (reorder / add / duplicate / delete). Everything else — RichText-embedded blocks and blocks in other fields — is reveal-and-scroll only (no reordering). RichText support covers block-level blocks; inline blocks are not supported. Mark your `blocks`-field rows and RichText block converters with `data-better-editor-id` as shown above.
 
 ## Plugin options
 Passed to `betterEditor({ … })`:

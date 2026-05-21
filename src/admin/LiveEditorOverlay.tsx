@@ -11,7 +11,7 @@ import { useSidebarResize } from '../hooks/useSidebarResize'
 import { useViewportState } from '../hooks/useViewportState'
 import { useFullscreenOverlay } from '../hooks/useFullscreenOverlay'
 import { useBlockActionMessages } from '../hooks/useBlockActionMessages'
-import { useRevealEmbeddedBlock } from '../hooks/useRevealEmbeddedBlock'
+import { useRevealBlock } from '../hooks/useRevealBlock'
 import { useOverlayKeyboard } from '../hooks/useOverlayKeyboard'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { OverlayProviders } from '../providers/OverlayProviders'
@@ -113,7 +113,7 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
     setSelectedEmbeddedId(null)
   }, [setSelectedBlockPath])
 
-  const { revealEmbedded } = useRevealEmbeddedBlock({ onSetTab: setActiveTab })
+  const { revealEmbedded, revealPath } = useRevealBlock({ onSetTab: setActiveTab })
 
   const handleFocusEmbedded = useCallback(
     (id: string) => {
@@ -124,6 +124,15 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
     [setSelectedBlockPath, revealEmbedded],
   )
 
+  const handleRevealPath = useCallback(
+    (path: string, id: string) => {
+      setSelectedBlockPath(null)
+      setSelectedEmbeddedId(id)
+      revealPath(path)
+    },
+    [setSelectedBlockPath, revealPath],
+  )
+
   // A form-state block and an embedded block are mutually exclusive selections.
   useEffect(() => {
     if (selectedBlockPath) setSelectedEmbeddedId(null)
@@ -132,7 +141,9 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
   const { addBelowRequestId } = useBlockActionMessages({
     selectedBlockPath,
     setSelectedBlockPath,
+    blocksField,
     onFocusEmbedded: handleFocusEmbedded,
+    onRevealPath: handleRevealPath,
   })
 
   useOverlayKeyboard({ onClose, history })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitFieldPath } from '../../src/internal/path'
+import { splitFieldPath, isInsideBlocksField, rowDomId } from '../../src/internal/path'
 
 describe('splitFieldPath', () => {
   it('splits a normal blocks-row path', () => {
@@ -27,5 +27,31 @@ describe('splitFieldPath', () => {
 
   it('only splits on the last dot (so x.1.5 keeps x.1 as the parent)', () => {
     expect(splitFieldPath('layout.1.5')).toEqual({ parent: 'layout.1', index: 5 })
+  })
+})
+
+describe('isInsideBlocksField', () => {
+  it('matches the field itself and its descendants', () => {
+    expect(isInsideBlocksField('layout', 'layout')).toBe(true)
+    expect(isInsideBlocksField('layout.0', 'layout')).toBe(true)
+    expect(isInsideBlocksField('layout.0.columns.1', 'layout')).toBe(true)
+  })
+
+  it('does not match other fields', () => {
+    expect(isInsideBlocksField('gallery.0', 'layout')).toBe(false)
+    expect(isInsideBlocksField('layoutExtra.0', 'layout')).toBe(false)
+    expect(isInsideBlocksField('content', 'layout')).toBe(false)
+  })
+})
+
+describe('rowDomId', () => {
+  it('builds the Payload row wrapper id from a row path', () => {
+    expect(rowDomId('gallery.2')).toBe('gallery-row-2')
+    expect(rowDomId('extras.0.items.3')).toBe('extras-0-items-row-3')
+  })
+
+  it('returns null for a non-row path', () => {
+    expect(rowDomId('content')).toBeNull()
+    expect(rowDomId('')).toBeNull()
   })
 })
