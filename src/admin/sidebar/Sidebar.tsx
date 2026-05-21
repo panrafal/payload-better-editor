@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { DocumentSettingsTab } from './DocumentSettingsTab'
 import { DocumentMetaTab } from './DocumentMetaTab'
 import { BlockSettingsTab } from './BlockSettingsTab'
+import { useBlocksField } from '../../hooks/useBlocksField'
 
 export type SidebarProps = {
   selectedBlockPath: string | null
@@ -60,10 +61,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [tab, setTab] = useState<TabKey>('page')
 
+  const { availableBlocks } = useBlocksField(blocksField)
+  const hasBlocks = availableBlocks.length > 0
+  const visibleTabs = hasBlocks ? TABS : TABS.filter((t) => t.key !== 'block')
+
   // Auto-jump to the block tab when the iframe selects a new block.
   useEffect(() => {
-    if (selectedBlockPath) setTab('block')
-  }, [selectedBlockPath])
+    if (selectedBlockPath && hasBlocks) setTab('block')
+  }, [selectedBlockPath, hasBlocks])
+
+  // Never leave the user stranded on a hidden Blocks tab.
+  useEffect(() => {
+    if (!hasBlocks && tab === 'block') setTab('page')
+  }, [hasBlocks, tab])
 
   const className = forceFullWidthFields
     ? `${ROOT_CLASS} ${ROOT_CLASS}--force-full-width`
@@ -72,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <div className={className}>
       <div role="tablist" className={`${ROOT_CLASS}__tabs`}>
-        {TABS.map((t) => (
+        {visibleTabs.map((t) => (
           <SidebarTab
             key={t.key}
             tabKey={t.key}
@@ -91,7 +101,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         tabIndex={0}
       >
         {tab === 'page' && <DocumentSettingsTab />}
-        {tab === 'block' && (
+        {tab === 'block' && hasBlocks && (
           <BlockSettingsTab
             selectedBlockPath={selectedBlockPath}
             onClearSelection={onClearSelection}

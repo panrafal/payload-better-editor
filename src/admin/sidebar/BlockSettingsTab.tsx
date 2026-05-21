@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo } from 'react'
+import React from 'react'
 import {
   RenderFields,
   useAllFormFields,
@@ -14,7 +14,8 @@ import { useAddBlockDrawer } from '../../hooks/useAddBlockDrawer'
 import { AddBlockDrawer } from '../blocks/AddBlockDrawer'
 import { BlockActionsToolbar } from '../blocks/BlockActionsToolbar'
 import { useBlockActions } from '../blocks/useBlockActions'
-import { findNamedField, resolveBlockSchema, resolveFieldBlocks } from '../blocks/schema'
+import { useBlocksField } from '../../hooks/useBlocksField'
+import { resolveBlockSchema } from '../blocks/schema'
 import type { ClientBlock } from 'payload'
 import { BlockEmptyState } from '../blocks/BlockEmptyState'
 import { BlockHeader } from '../blocks/BlockHeader'
@@ -55,17 +56,7 @@ export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
     selectedBlockPath,
   })
 
-  const blocksFieldInfo = useMemo(() => {
-    if (!docFields) return null
-    return findNamedField(docFields, blocksField, docSlug || '')
-  }, [docFields, blocksField, docSlug])
-
-  const blocksFieldField = blocksFieldInfo?.field
-  const availableBlocks: ClientBlock[] =
-    blocksFieldField && blocksFieldField.type === 'blocks'
-      ? resolveFieldBlocks(blocksFieldField, blocksMap)
-      : []
-  const blocksSchemaPath = blocksFieldInfo?.schemaPath || ''
+  const { schemaPath: blocksSchemaPath, availableBlocks } = useBlocksField(blocksField)
   const topLevelRows = fields[blocksField]?.rows
   const addRowIndex = Array.isArray(topLevelRows) ? topLevelRows.length : 0
 

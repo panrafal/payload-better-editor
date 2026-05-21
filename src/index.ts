@@ -1,4 +1,4 @@
-import type { CollectionConfig, Config, Field, GlobalConfig } from 'payload'
+import type { CollectionConfig, Config, GlobalConfig } from 'payload'
 import type { BetterEditorConfig } from './types'
 import type { SidebarPosition } from './internal/constants'
 import { BETTER_EDITOR_SETTINGS_BANNER_FIELD, buildBetterEditorSettingsGlobal } from './global.js'
@@ -16,28 +16,6 @@ export { VERSION } from './version.js'
 const DEFAULT_BLOCKS_FIELD = 'layout'
 const TOGGLE_COMPONENT_PATH = 'payload-better-editor/client#LiveEditorToggle'
 const isDev = process.env.NODE_ENV !== 'production'
-
-/**
- * Checks whether a field with the given `name` exists at the document's
- * top-level data path. Recurses into presentational containers that do
- * not introduce a path segment (`tabs` without a name, `row`, `collapsible`)
- * but stops at `group` and named tabs, since those namespace their children.
- */
-const hasBlocksField = (fields: Field[] | undefined, name: string): boolean => {
-  if (!Array.isArray(fields)) return false
-  return fields.some((field) => {
-    if ('name' in field && field.name === name) return true
-    if (field.type === 'row' || field.type === 'collapsible') {
-      return hasBlocksField(field.fields, name)
-    }
-    if (field.type === 'tabs') {
-      return field.tabs.some((tab) =>
-        'name' in tab && tab.name ? false : hasBlocksField(tab.fields, name),
-      )
-    }
-    return false
-  })
-}
 
 type ToggleSlot = 'edit' | 'elements'
 
@@ -73,13 +51,6 @@ const withToggleInjected = <T extends CollectionConfig | GlobalConfig>(
       },
     },
   }
-}
-
-const warnMissingBlocksField = (kind: 'collection' | 'global', slug: string, blocksField: string) => {
-
-  console.warn(
-    `[better-editor] ${kind} "${slug}" has no top-level field named "${blocksField}" — the sidebar Blocks tab will be empty. Set \`blocksField\` to the actual blocks field name.`,
-  )
 }
 
 /**
@@ -143,9 +114,6 @@ export const betterEditor =
     if (collectionSlugs.size > 0 && config.collections) {
       config.collections = config.collections.map((collection) => {
         if (!collectionSlugs.has(collection.slug)) return collection
-        if (isDev && !hasBlocksField(collection.fields, blocksField)) {
-          warnMissingBlocksField('collection', collection.slug, blocksField)
-        }
         return withToggleInjected(collection, 'edit', clientProps)
       })
     }
@@ -153,9 +121,6 @@ export const betterEditor =
     if (globalSlugs.size > 0) {
       config.globals = (config.globals ?? []).map((global) => {
         if (!globalSlugs.has(global.slug)) return global
-        if (isDev && !hasBlocksField(global.fields, blocksField)) {
-          warnMissingBlocksField('global', global.slug, blocksField)
-        }
         return withToggleInjected(global, 'elements', clientProps)
       })
     }
