@@ -5,6 +5,11 @@ import { useEffect, useState } from 'react'
 const DEFAULT_ADMIN_WRAPPER_SELECTOR =
   'main[class*="collection-edit"] [class*="__main-wrapper"], main[class*="global-edit"] [class*="__main-wrapper"]'
 
+// Marker class added to the wrapper while the overlay is open. CSS uses it to
+// hide the native editor/preview (see styles/overlay.css) so the browser skips
+// layout/paint for the form the overlay already covers.
+const HOST_CLASS = 'better-editor-host'
+
 // WeakSet so multiple plugin instances on the same origin each get their
 // own warning instead of falling silent after the first one fires.
 const warnedDocs = new WeakSet<Document>()
@@ -48,6 +53,8 @@ export const useMainWrapperPortal = (
       bodyOverflow: body.style.overflow,
     }
 
+    main.classList.add(HOST_CLASS)
+
     if (!main.style.position) main.style.position = 'relative'
     main.style.overflow = 'hidden'
 
@@ -70,6 +77,7 @@ export const useMainWrapperPortal = (
 
     return () => {
       window.removeEventListener('resize', updateHeight)
+      main.classList.remove(HOST_CLASS)
       main.style.position = prev.position
       main.style.overflow = prev.overflow
       main.style.height = prev.height

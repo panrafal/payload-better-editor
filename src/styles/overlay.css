@@ -8,6 +8,14 @@
   background: var(--theme-bg, #fff);
 }
 
+/* While the overlay is open, take the native Payload editor + live-preview
+   out of layout/paint. They stay in the DOM (and React form state) — the
+   overlay reads form data via context, not this DOM. */
+.better-editor-host .document-fields,
+.better-editor-host .live-preview-window {
+  display: none;
+}
+
 /* While fullscreen the overlay covers the whole screen via the
    Fullscreen API. Make sure the body fills it (sidebar is not rendered). */
 .better-editor--fullscreen,
