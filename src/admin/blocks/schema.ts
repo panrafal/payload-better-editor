@@ -10,10 +10,31 @@ export type Resolved = {
   blocksFieldBlocks: ClientBlock[]
 }
 
+export type BlocksMap = Record<string, ClientBlock>
+
 export type BlockSchemaContext = {
   docFields: ClientField[]
   docSlug: string
   formFields: FormState
+  blocksMap?: BlocksMap
+}
+
+// Resolve a `blocks` field's effective block configs. Payload v3 fields that
+// use `blockReferences` (shared block registry) leave `field.blocks` empty on
+// the client config; the configs live in `config.blocksMap` instead.
+export const resolveFieldBlocks = (
+  field: { blocks?: ClientBlock[]; blockReferences?: (string | ClientBlock)[] },
+  blocksMap?: BlocksMap,
+): ClientBlock[] => {
+  const direct = field.blocks
+  if (Array.isArray(direct) && direct.length > 0) return direct
+  const refs = field.blockReferences
+  if (Array.isArray(refs) && blocksMap) {
+    return refs
+      .map((r) => (typeof r === 'string' ? blocksMap[r] : r))
+      .filter(Boolean) as ClientBlock[]
+  }
+  return Array.isArray(direct) ? direct : []
 }
 
 const tabHasName = (tab: ClientTab): tab is ClientTab & { name: string } =>
@@ -51,7 +72,7 @@ export const resolveBlockSchema = (
   context: BlockSchemaContext,
   blockPath: string,
 ): Resolved | null => {
-  const { docFields, docSlug, formFields } = context
+  const { docFields, docSlug, formFields, blocksMap } = context
   const segments = blockPath.split('.')
   let currentFields: ClientField[] = docFields
   let currentSchemaPath = docSlug
@@ -80,7 +101,7 @@ export const resolveBlockSchema = (
       const row = rows[index] as { blockType?: string } | undefined
       if (!row?.blockType) return null
       blockType = row.blockType
-      const blocks = field.blocks
+      const blocks = resolveFieldBlocks(field, blocksMap)
       blockConfig = blocks.find((b) => b.slug === blockType) ?? null
       if (!blockConfig) return null
       // Capture parent before descending — used by "add sibling block".
