@@ -1,3 +1,5 @@
+import type { SidebarPosition } from './internal/constants'
+
 export type BetterEditorConfig = {
   /** Skip plugin installation entirely (e.g. behind a feature flag). */
   disabled?: boolean
@@ -38,4 +40,11 @@ export type BetterEditorConfig = {
    * hide it for end users. Defaults to `true`.
    */
   showSettingsBanner?: boolean
+  /**
+   * Default side the editor sidebar opens on (`'left'` | `'right'`).
+   * Sets both the first-render position and the `better-editor-settings`
+   * global's default. An admin can still override this per-deployment in the
+   * Settings global. Defaults to `'right'`.
+   */
+  defaultSidebarPosition?: SidebarPosition
 }

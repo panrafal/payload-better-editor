@@ -1,5 +1,8 @@
 import type { GlobalConfig } from 'payload'
-import { DEFAULT_BETTER_EDITOR_SETTINGS as D } from './internal/constants.js'
+import {
+  DEFAULT_BETTER_EDITOR_SETTINGS as D,
+  type SidebarPosition,
+} from './internal/constants.js'
 import {
   HOVER_OUTLINE_MAX,
   HOVER_OUTLINE_MIN,
@@ -33,7 +36,14 @@ const validateHoverOutline = (value: unknown): string | true => {
   return true
 }
 
-export const betterEditorSettingsGlobal: GlobalConfig = {
+export type BetterEditorSettingsGlobalOptions = {
+  /** Default value for the `sidebarPosition` select field. Falls back to `'right'`. */
+  defaultSidebarPosition?: SidebarPosition
+}
+
+export const buildBetterEditorSettingsGlobal = (
+  opts?: BetterEditorSettingsGlobalOptions,
+): GlobalConfig => ({
   slug: BETTER_EDITOR_SETTINGS_SLUG,
   label: 'Settings',
   access: {
@@ -65,7 +75,7 @@ export const betterEditorSettingsGlobal: GlobalConfig = {
               name: 'sidebarPosition',
               type: 'select',
               label: 'Position',
-              defaultValue: D.sidebarPosition,
+              defaultValue: opts?.defaultSidebarPosition ?? D.sidebarPosition,
               options: [
                 { label: 'Right', value: 'right' },
                 { label: 'Left', value: 'left' },
@@ -188,4 +198,4 @@ export const betterEditorSettingsGlobal: GlobalConfig = {
       ],
     },
   ],
-}
+})

@@ -1,6 +1,7 @@
 import type { CollectionConfig, Config, Field, GlobalConfig } from 'payload'
 import type { BetterEditorConfig } from './types'
-import { BETTER_EDITOR_SETTINGS_BANNER_FIELD, betterEditorSettingsGlobal } from './global.js'
+import type { SidebarPosition } from './internal/constants'
+import { BETTER_EDITOR_SETTINGS_BANNER_FIELD, buildBetterEditorSettingsGlobal } from './global.js'
 
 export type { BetterEditorConfig }
 export type { BetterEditorSettings, HoverToolbarPosition } from './state/useBetterEditorSettings'
@@ -44,6 +45,7 @@ type ToggleClientProps = {
   blocksField: string
   adminPortalSelector?: string
   storageNamespace?: string
+  defaultSidebarPosition?: SidebarPosition
 }
 
 const withToggleInjected = <T extends CollectionConfig | GlobalConfig>(
@@ -103,18 +105,21 @@ export const betterEditor =
     const collectionSlugs = new Set(pluginOptions?.collections ?? [])
     const globalSlugs = new Set(pluginOptions?.globals ?? [])
     const blocksField = pluginOptions?.blocksField || DEFAULT_BLOCKS_FIELD
+    const defaultSidebarPosition = pluginOptions?.defaultSidebarPosition
     const clientProps: ToggleClientProps = {
       blocksField,
       adminPortalSelector: pluginOptions?.adminPortalSelector,
       storageNamespace: pluginOptions?.storageNamespace,
+      defaultSidebarPosition,
     }
 
+    const baseGlobal = buildBetterEditorSettingsGlobal({ defaultSidebarPosition })
     const showBanner = pluginOptions?.showSettingsBanner !== false
     const settingsGlobal: GlobalConfig = showBanner
-      ? betterEditorSettingsGlobal
+      ? baseGlobal
       : {
-          ...betterEditorSettingsGlobal,
-          fields: betterEditorSettingsGlobal.fields.filter(
+          ...baseGlobal,
+          fields: baseGlobal.fields.filter(
             (f) => !('name' in f && f.name === BETTER_EDITOR_SETTINGS_BANNER_FIELD),
           ),
         }

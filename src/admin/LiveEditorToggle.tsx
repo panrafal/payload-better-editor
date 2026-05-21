@@ -6,6 +6,7 @@ import { useDocumentInfo, useLivePreviewContext, usePreferences } from '@payload
 import { LiveEditorOverlay } from './LiveEditorOverlay'
 import { useMainWrapperPortal } from '../hooks/useMainWrapperPortal'
 import { buildStorageKeys } from '../internal/storage-keys'
+import type { SidebarPosition } from '../internal/constants'
 import { LayoutIcon } from './icons'
 
 type Pref = { open?: boolean }
@@ -14,12 +15,14 @@ export type LiveEditorToggleProps = {
   blocksField: string
   adminPortalSelector?: string
   storageNamespace?: string
+  defaultSidebarPosition?: SidebarPosition
 }
 
 export const LiveEditorToggle: React.FC<LiveEditorToggleProps> = ({
   blocksField,
   adminPortalSelector,
   storageNamespace,
+  defaultSidebarPosition,
 }) => {
   const [open, setOpen] = useState(false)
   const { collectionSlug, globalSlug } = useDocumentInfo()
@@ -93,6 +96,7 @@ export const LiveEditorToggle: React.FC<LiveEditorToggleProps> = ({
               blocksField={blocksField}
               storageNamespace={storageNamespace}
               adminPortalSelector={adminPortalSelector}
+              defaultSidebarPosition={defaultSidebarPosition}
             />,
             mountNode,
           )

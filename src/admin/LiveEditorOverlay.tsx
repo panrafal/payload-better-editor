@@ -14,6 +14,7 @@ import { useBlockActionMessages } from '../hooks/useBlockActionMessages'
 import { useOverlayKeyboard } from '../hooks/useOverlayKeyboard'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { OverlayProviders } from '../providers/OverlayProviders'
+import type { SidebarPosition } from '../internal/constants'
 import '../styles/overlay.css'
 import '../styles/preview.css'
 import '../styles/sidebar.css'
@@ -24,6 +25,7 @@ export type LiveEditorOverlayProps = {
   blocksField: string
   storageNamespace?: string
   adminPortalSelector?: string
+  defaultSidebarPosition?: SidebarPosition
 }
 
 const RESIZE_HANDLE_PX = 6
@@ -36,6 +38,7 @@ export const LiveEditorOverlay: React.FC<LiveEditorOverlayProps> = ({
   blocksField,
   storageNamespace,
   adminPortalSelector,
+  defaultSidebarPosition,
 }) => {
   // Selection state lives outside OverlayProviders so the error boundary's
   // onReset can clear it without remounting providers.
@@ -48,6 +51,7 @@ export const LiveEditorOverlay: React.FC<LiveEditorOverlayProps> = ({
       onReset={clearSelection}
       storageNamespace={storageNamespace}
       adminPortalSelector={adminPortalSelector}
+      defaultSidebarPosition={defaultSidebarPosition}
     >
       <LiveEditorOverlayInner
         onClose={onClose}

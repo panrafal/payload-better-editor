@@ -40,30 +40,43 @@ const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isNonEmptyString = (v: unknown): v is string => typeof v === 'string' && v.length > 0
 
-const normalizeSettings = (raw: unknown): BetterEditorSettings => {
-  if (!raw || typeof raw !== 'object') return DEFAULTS
+const normalizeSettings = (
+  raw: unknown,
+  defaults: BetterEditorSettings = DEFAULTS,
+): BetterEditorSettings => {
+  if (!raw || typeof raw !== 'object') return defaults
   const d = raw as Partial<BetterEditorSettings>
   return {
-    sidebarPosition: pick(d.sidebarPosition, isOneOf(SIDEBAR_POSITIONS), DEFAULTS.sidebarPosition),
-    forceFullWidthFields: pick(d.forceFullWidthFields, isBool, DEFAULTS.forceFullWidthFields),
-    tabletWidth: pick(d.tabletWidth, isFiniteNumber, DEFAULTS.tabletWidth),
-    mobileWidth: pick(d.mobileWidth, isFiniteNumber, DEFAULTS.mobileWidth),
-    hoverColorTopLevel: pick(d.hoverColorTopLevel, isNonEmptyString, DEFAULTS.hoverColorTopLevel),
-    hoverColorNested: pick(d.hoverColorNested, isNonEmptyString, DEFAULTS.hoverColorNested),
-    hoverOutlineWidth: pick(d.hoverOutlineWidth, isFiniteNumber, DEFAULTS.hoverOutlineWidth),
-    showHoverToolbar: pick(d.showHoverToolbar, isBool, DEFAULTS.showHoverToolbar),
+    sidebarPosition: pick(d.sidebarPosition, isOneOf(SIDEBAR_POSITIONS), defaults.sidebarPosition),
+    forceFullWidthFields: pick(d.forceFullWidthFields, isBool, defaults.forceFullWidthFields),
+    tabletWidth: pick(d.tabletWidth, isFiniteNumber, defaults.tabletWidth),
+    mobileWidth: pick(d.mobileWidth, isFiniteNumber, defaults.mobileWidth),
+    hoverColorTopLevel: pick(d.hoverColorTopLevel, isNonEmptyString, defaults.hoverColorTopLevel),
+    hoverColorNested: pick(d.hoverColorNested, isNonEmptyString, defaults.hoverColorNested),
+    hoverOutlineWidth: pick(d.hoverOutlineWidth, isFiniteNumber, defaults.hoverOutlineWidth),
+    showHoverToolbar: pick(d.showHoverToolbar, isBool, defaults.showHoverToolbar),
     hoverToolbarPosition: pick(
       d.hoverToolbarPosition,
       isOneOf(HOVER_TOOLBAR_POSITIONS),
-      DEFAULTS.hoverToolbarPosition,
+      defaults.hoverToolbarPosition,
     ),
   }
 }
 
-export const BetterEditorSettingsProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const [settings, setSettings] = useState<BetterEditorSettings>(DEFAULTS)
+export const BetterEditorSettingsProvider: React.FC<{
+  children: React.ReactNode
+  defaultSidebarPosition?: SidebarPosition
+}> = ({ children, defaultSidebarPosition }) => {
+  // Seed initial state from the plugin-config default so the first render
+  // matches what the settings fetch will return — no right→left flip.
+  const defaults = useMemo<BetterEditorSettings>(
+    () =>
+      defaultSidebarPosition
+        ? { ...DEFAULTS, sidebarPosition: defaultSidebarPosition }
+        : DEFAULTS,
+    [defaultSidebarPosition],
+  )
+  const [settings, setSettings] = useState<BetterEditorSettings>(defaults)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -83,7 +96,7 @@ export const BetterEditorSettingsProvider: React.FC<{ children: React.ReactNode 
         return null
       })
       .then((data: unknown) => {
-        if (data != null) setSettings(normalizeSettings(data))
+        if (data != null) setSettings(normalizeSettings(data, defaults))
       })
       .catch((err: unknown) => {
         // AbortError on unmount is expected and silent.
@@ -97,7 +110,7 @@ export const BetterEditorSettingsProvider: React.FC<{ children: React.ReactNode 
       })
 
     return () => controller.abort()
-  }, [])
+  }, [defaults])
 
   const value = useMemo(() => settings, [settings])
 
