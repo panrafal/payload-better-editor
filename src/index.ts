@@ -21,6 +21,7 @@ type ToggleSlot = 'edit' | 'elements'
 
 type ToggleClientProps = {
   blocksField: string
+  hideBlocksField: boolean
   adminPortalSelector?: string
   storageNamespace?: string
   defaultSidebarPosition?: SidebarPosition
@@ -76,9 +77,11 @@ export const betterEditor =
     const collectionSlugs = new Set(pluginOptions?.collections ?? [])
     const globalSlugs = new Set(pluginOptions?.globals ?? [])
     const blocksField = pluginOptions?.blocksField || DEFAULT_BLOCKS_FIELD
+    const hideBlocksField = pluginOptions?.hideBlocksField !== false
     const defaultSidebarPosition = pluginOptions?.defaultSidebarPosition
     const clientProps: ToggleClientProps = {
       blocksField,
+      hideBlocksField,
       adminPortalSelector: pluginOptions?.adminPortalSelector,
       storageNamespace: pluginOptions?.storageNamespace,
       defaultSidebarPosition,

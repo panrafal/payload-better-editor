@@ -14,6 +14,7 @@ export type SidebarProps = {
   onSelectPath: (path: string | null) => void
   forceFullWidthFields: boolean
   blocksField: string
+  hideBlocksField: boolean
   addBelowRequestId?: number
   /** Controlled active tab — lifted so reveal-and-scroll can switch tabs. */
   tab: SidebarTabKey
@@ -62,6 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectPath,
   forceFullWidthFields,
   blocksField,
+  hideBlocksField,
   addBelowRequestId = 0,
   tab,
   onTabChange,
@@ -105,7 +107,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-labelledby={tabId(tab)}
         tabIndex={0}
       >
-        {tab === 'page' && <DocumentSettingsTab />}
+        {tab === 'page' && (
+          <DocumentSettingsTab blocksField={blocksField} hideBlocksField={hideBlocksField} />
+        )}
         {tab === 'block' && hasBlocks && (
           <BlockSettingsTab
             selectedBlockPath={selectedBlockPath}

@@ -22,6 +22,15 @@ export type BetterEditorConfig = {
    */
   blocksField?: string
   /**
+   * When `true` (default), the configured `blocksField` is removed from the
+   * "Page" tab and edited only through the dedicated "Blocks" tab. Set to
+   * `false` to render the blocks field inline in the Page tab as a normal
+   * Payload field — keeping native drag-and-drop / add / remove — while still
+   * allowing block selection in the live preview to open the Blocks tab.
+   * Defaults to `true`.
+   */
+  hideBlocksField?: boolean
+  /**
    * CSS selector for the Payload admin element the overlay portals into.
    * Override only if the default selector breaks against a future Payload
    * version. The plugin falls back to `<main>` and finally `<body>`.

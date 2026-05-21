@@ -24,6 +24,7 @@ import '../styles/blocks-tab.css'
 export type LiveEditorOverlayProps = {
   onClose: () => void
   blocksField: string
+  hideBlocksField: boolean
   storageNamespace?: string
   adminPortalSelector?: string
   defaultSidebarPosition?: SidebarPosition
@@ -37,6 +38,7 @@ const classes = (...parts: Array<string | false | null | undefined>): string =>
 export const LiveEditorOverlay: React.FC<LiveEditorOverlayProps> = ({
   onClose,
   blocksField,
+  hideBlocksField,
   storageNamespace,
   adminPortalSelector,
   defaultSidebarPosition,
@@ -57,6 +59,7 @@ export const LiveEditorOverlay: React.FC<LiveEditorOverlayProps> = ({
       <LiveEditorOverlayInner
         onClose={onClose}
         blocksField={blocksField}
+        hideBlocksField={hideBlocksField}
         selectedBlockPath={selectedBlockPath}
         setSelectedBlockPath={setSelectedBlockPath}
       />
@@ -72,6 +75,7 @@ type InnerProps = LiveEditorOverlayProps & {
 const LiveEditorOverlayInner: React.FC<InnerProps> = ({
   onClose,
   blocksField,
+  hideBlocksField,
   selectedBlockPath,
   setSelectedBlockPath,
 }) => {
@@ -216,6 +220,7 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
                 onSelectPath={setSelectedBlockPath}
                 forceFullWidthFields={settings.forceFullWidthFields}
                 blocksField={blocksField}
+                hideBlocksField={hideBlocksField}
                 addBelowRequestId={addBelowRequestId}
                 tab={activeTab}
                 onTabChange={setActiveTab}

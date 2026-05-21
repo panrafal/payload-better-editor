@@ -13,6 +13,7 @@ type Pref = { open?: boolean }
 
 export type LiveEditorToggleProps = {
   blocksField: string
+  hideBlocksField: boolean
   adminPortalSelector?: string
   storageNamespace?: string
   defaultSidebarPosition?: SidebarPosition
@@ -20,6 +21,7 @@ export type LiveEditorToggleProps = {
 
 export const LiveEditorToggle: React.FC<LiveEditorToggleProps> = ({
   blocksField,
+  hideBlocksField,
   adminPortalSelector,
   storageNamespace,
   defaultSidebarPosition,
@@ -94,6 +96,7 @@ export const LiveEditorToggle: React.FC<LiveEditorToggleProps> = ({
             <LiveEditorOverlay
               onClose={handleClose}
               blocksField={blocksField}
+              hideBlocksField={hideBlocksField}
               storageNamespace={storageNamespace}
               adminPortalSelector={adminPortalSelector}
               defaultSidebarPosition={defaultSidebarPosition}
