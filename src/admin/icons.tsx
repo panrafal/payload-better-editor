@@ -22,7 +22,7 @@ import {
   MousePointer2Off as L_MousePointer2Off,
   Star as L_Star,
   Bug as L_Bug,
-  Github as L_Github,
+  ExternalLink as L_Github,
   type LucideProps,
 } from 'lucide-react'
 
