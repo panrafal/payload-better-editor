@@ -60,6 +60,17 @@ export function RenderBlocks({ blocks }) {
 
 Works at arbitrary nesting depth — a click on a block inside a Columns block walks up to the innermost `[data-better-editor-id]` and selects that block.
 
+**Stopping resolution at a boundary with `data-better-editor-leaf`** — sometimes a block is resolved dynamically at render time and isn't present in the edited page, yet its rendered output carries its own `data-better-editor-id` deeper in the DOM. Clicking such a block would otherwise focus an ID the editor can't edit. Mark the deepest editable boundary with `data-better-editor-leaf`: a click finds the **topmost** `[data-better-editor-leaf]` ancestor, then resolves the closest `[data-better-editor-id]` from that boundary upward. Any `data-better-editor-id` rendered *inside* a leaf is ignored. With no leaf present, resolution is unchanged.
+
+```tsx
+// `block.id` is editable; the dynamically-resolved subtree inside is not.
+<div data-better-editor-id={block.id}>
+  <div data-better-editor-leaf>
+    <ResolvedContent {...block} /> {/* may render its own data-better-editor-id */}
+  </div>
+</div>
+```
+
 **Lexical-embedded blocks** — if a block-typed field appears inside a Lexical RichText, wrap each JSX converter the same way:
 
 ```tsx
