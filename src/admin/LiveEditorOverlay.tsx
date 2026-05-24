@@ -174,6 +174,10 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
       aria-modal="true"
       aria-label="Better Editor"
       tabIndex={-1}
+      style={{
+        // @ts-ignore - Prevent lexical editor from being pinner too low
+        '--doc-controls-height': '-2px'
+      }}
     >
       <div className="better-editor__body" style={{ gridTemplateColumns }}>
         <div className="better-editor__preview" style={{ order: isLeft ? 2 : 0 }}>
